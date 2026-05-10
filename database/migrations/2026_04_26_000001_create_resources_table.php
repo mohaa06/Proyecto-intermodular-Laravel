@@ -6,27 +6,26 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('resources', function (Blueprint $table) {
             $table->id();
             $table->string('name');
+            $table->string('slug')->unique();
             $table->text('description')->nullable();
-            $table->string('location')->nullable();
-            $table->integer('capacity')->default(1);
-            $table->string('image_path')->nullable();
+            $table->string('location');
+            $table->unsignedInteger('capacity')->default(2);
+            $table->string('sport_type')->default('Padel');
+            $table->string('surface_type')->nullable();
+            $table->string('image')->nullable();
+            $table->time('open_time')->default('08:00:00');
+            $table->time('close_time')->default('22:00:00');
+            $table->decimal('price_per_hour', 8, 2)->nullable();
             $table->boolean('is_active')->default(true);
             $table->timestamps();
-            $table->softDeletes();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('resources');

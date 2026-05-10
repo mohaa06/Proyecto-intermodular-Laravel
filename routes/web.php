@@ -1,65 +1,58 @@
 <?php
 
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\BookingController;
-use App\Http\Controllers\Admin\ResourceController;
-use App\Http\Controllers\Admin\BookingController as AdminBookingController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\ResourceController as AdminResourceController;
+use App\Http\Controllers\Admin\ReservationController as AdminReservationController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\UserDashboardController;
+use App\Http\Controllers\UserReservationController;
 use Illuminate\Support\Facades\Route;
-
-/*
-|--------------------------------------------------------------------------
-| Web Routes
-|--------------------------------------------------------------------------
-*/
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Admin\ExportController;
 
 Route::get('/', function () {
     return view('welcome');
+})->name('home');
+
+Route::middleware(['auth'])->group(function () {
+    Route::get('/dashboard', function () {
+        return auth()->user()->hasRole('admin')
+            ? redirect()->route('admin.dashboard')
+            : redirect()->route('user.dashboard');
+    })->name('dashboard');
+
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
 });
 
-Route::get('/dashboard', function () {
-    $userBookings     = \App\Models\Booking::where('user_id', auth()->id())->count();
-    $nextBooking      = \App\Models\Booking::where('user_id', auth()->id())
-        ->where('status', '!=', 'cancelled')
-        ->where('start_date', '>', now())
-        ->orderBy('start_date')
-        ->with('resource')
-        ->first();
-    $availableToday   = \App\Models\Resource::where('is_active', true)->count();
-    return view('dashboard', compact('userBookings', 'nextBooking', 'availableToday'));
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::middleware(['auth', 'role:user|admin'])->prefix('user')->name('user.')->group(function () {
+    Route::get('/dashboard', [UserDashboardController::class, 'index'])->name('dashboard');
 
-// Auth Routes
-Route::middleware('auth')->group(function () {
+    Route::get('/reservations', [UserReservationController::class, 'index'])->name('reservations.index');
+    Route::get('/reservations/create', [UserReservationController::class, 'create'])->name('reservations.create');
+    Route::post('/reservations', [UserReservationController::class, 'store'])->name('reservations.store');
+    Route::get('/reservations/{reservation}/edit', [UserReservationController::class, 'edit'])->name('reservations.edit');
+    Route::put('/reservations/{reservation}', [UserReservationController::class, 'update'])->name('reservations.update');
+    Route::delete('/reservations/{reservation}', [UserReservationController::class, 'destroy'])->name('reservations.destroy');
 
-    // Profile
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::get('/reservations/{reservation}/pdf', [UserReservationController::class, 'downloadPdf'])->name('reservations.pdf');
 
-    // Bookings (User)
-    Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
-    Route::get('/bookings/create', [BookingController::class, 'create'])->name('bookings.create');
-    Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
-    Route::get('/bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
-    Route::patch('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
+    Route::get('/availability', [UserDashboardController::class, 'availability'])->name('availability');
+});
 
-    // Admin Routes
-    Route::middleware(['role:admin'])->prefix('admin')->as('admin.')->group(function () {
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 
-        // Resources CRUD
-        Route::resource('resources', ResourceController::class);
+    Route::resource('users', AdminUserController::class);
+    Route::resource('resources', AdminResourceController::class);
+    Route::resource('reservations', AdminReservationController::class);
 
-        // All Bookings Management
-        Route::get('bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
-        Route::patch('bookings/{booking}/confirm', [AdminBookingController::class, 'confirm'])->name('bookings.confirm');
-        Route::patch('bookings/{booking}/cancel', [AdminBookingController::class, 'cancel'])->name('bookings.cancel');
+    Route::patch('/reservations/{reservation}/approve', [AdminReservationController::class, 'approve'])->name('reservations.approve');
+    Route::patch('/reservations/{reservation}/reject', [AdminReservationController::class, 'reject'])->name('reservations.reject');
+    Route::patch('/reservations/{reservation}/cancel', [AdminReservationController::class, 'cancel'])->name('reservations.cancel');
 
-        // Users Management
-        Route::get('users', [AdminUserController::class, 'index'])->name('users.index');
-        Route::patch('users/{user}/role', [AdminUserController::class, 'changeRole'])->name('users.role');
-        Route::delete('users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
-    });
+    Route::get('/exports/reservations/csv', [ExportController::class, 'reservationsCsv'])->name('exports.reservations.csv');
+    Route::get('/exports/reservations/pdf', [ExportController::class, 'reservationsPdf'])->name('exports.reservations.pdf');
 });
 
 require __DIR__.'/auth.php';

@@ -52,6 +52,50 @@
                     @enderror
                 </div>
 
+                <!-- DNI -->
+                <div class="form-group">
+                    <label for="dni" class="form-label">{{ __('DNI / NIE') }}</label>
+                    <div class="input-wrapper">
+                        <input id="dni" class="glass-input" type="text" name="dni" value="{{ old('dni') }}" required placeholder="12345678X">
+                    </div>
+                    @error('dni')
+                        <span style="color: #ef4444; font-size: 0.875rem; margin-top: 4px;">{{ $message }}</span>
+                    @enderror
+                </div>
+
+                <!-- Phone -->
+                <div class="form-group">
+                    <label for="phone" class="form-label">{{ __('Teléfono') }}</label>
+                    <div class="input-wrapper">
+                        <input id="phone" class="glass-input" type="text" name="phone" value="{{ old('phone') }}" required placeholder="600000000">
+                    </div>
+                    @error('phone')
+                        <span style="color: #ef4444; font-size: 0.875rem; margin-top: 4px;">{{ $message }}</span>
+                    @enderror
+                </div>
+
+                <!-- Birth Date -->
+                <div class="form-group">
+                    <label for="birth_date" class="form-label">{{ __('Fecha de Nacimiento') }}</label>
+                    <div class="input-wrapper">
+                        <input id="birth_date" class="glass-input" type="date" name="birth_date" value="{{ old('birth_date') }}" required>
+                    </div>
+                    @error('birth_date')
+                        <span style="color: #ef4444; font-size: 0.875rem; margin-top: 4px;">{{ $message }}</span>
+                    @enderror
+                </div>
+
+                <!-- Address -->
+                <div class="form-group">
+                    <label for="address" class="form-label">{{ __('Dirección') }}</label>
+                    <div class="input-wrapper">
+                        <input id="address" class="glass-input" type="text" name="address" value="{{ old('address') }}" required placeholder="Tu dirección completa">
+                    </div>
+                    @error('address')
+                        <span style="color: #ef4444; font-size: 0.875rem; margin-top: 4px;">{{ $message }}</span>
+                    @enderror
+                </div>
+
                 <!-- Password -->
                 <div class="form-group">
                     <label for="password" class="form-label">{{ __('Contraseña') }}</label>

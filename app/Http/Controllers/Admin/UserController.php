@@ -3,48 +3,80 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\UpdateUserRequest;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Spatie\Permission\Models\Role;
+use Illuminate\View\View;
 
 class UserController extends Controller
 {
-    /**
-     * Display a listing of all users.
-     */
-    public function index()
+    public function index(Request $request): View
     {
-        $users = User::with('roles')->orderBy('created_at', 'desc')->paginate(15);
-        $roles = Role::all();
-        return view('admin.users.index', compact('users', 'roles'));
+        $query = User::query();
+
+        if ($request->filled('search')) {
+            $query->where('name', 'like', '%' . $request->search . '%')
+                ->orWhere('email', 'like', '%' . $request->search . '%')
+                ->orWhere('dni', 'like', '%' . $request->search . '%');
+        }
+
+        $users = $query->latest()->paginate(10)->withQueryString();
+
+        return view('admin.users.index', compact('users'));
     }
 
-    /**
-     * Change the role of a user.
-     */
-    public function changeRole(Request $request, User $user)
+    public function create(): View
     {
-        $request->validate([
-            'role' => 'required|exists:roles,name',
+        abort(404);
+    }
+
+    public function store(Request $request)
+    {
+        abort(404);
+    }
+
+    public function show(User $user): View
+    {
+        return view('admin.users.show', compact('user'));
+    }
+
+    public function edit(User $user): View
+    {
+        return view('admin.users.edit', compact('user'));
+    }
+
+    public function update(UpdateUserRequest $request, User $user): RedirectResponse
+    {
+        $data = $request->validated();
+
+        $user->update([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'phone' => $data['phone'] ?? null,
+            'dni' => $data['dni'] ?? null,
+            'birth_date' => $data['birth_date'] ?? null,
+            'address' => $data['address'] ?? null,
+            'is_active' => $request->boolean('is_active'),
         ]);
 
-        // Remove all current roles and assign the new one
-        $user->syncRoles([$request->role]);
+        $user->syncRoles([$data['role']]);
 
-        return back()->with('success', "Role updated to '{$request->role}' for {$user->name}.");
+        return redirect()
+            ->route('admin.users.index')
+            ->with('success', 'Usuario actualizado correctamente.');
     }
 
-    /**
-     * Delete a user.
-     */
-    public function destroy(User $user)
+    public function destroy(User $user): RedirectResponse
     {
-        // Prevent deleting yourself
-        if ($user->id === auth()->id()) {
-            return back()->withErrors(['error' => 'You cannot delete your own account from here.']);
+        if (auth()->id() === $user->id) {
+            return back()->with('error', 'No puedes eliminar tu propia cuenta.');
         }
 
         $user->delete();
-        return back()->with('success', "User {$user->name} deleted.");
+
+        return redirect()
+            ->route('admin.users.index')
+            ->with('success', 'Usuario eliminado correctamente.');
     }
 }

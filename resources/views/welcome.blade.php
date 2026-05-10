@@ -43,12 +43,12 @@
         <section id="sec_1">
             <div class="caja"><ion-icon name="flash-outline" class="rayo"></ion-icon>Plataforma #1 en reservas deportivas</div>
             <div class="titulo">
-                <h1>SPORTBOOKING <br> PLATFORM</h1>
+                <h1>SPORTBOOKING PLAYING COURT</h1>
                 <div class="subtitulo">
                     <p>Accede a las mejores instalaciones deportivas de tu ciudad. Fútbol, Tenis, Rugby y Baloncesto a un click de distancia.</p>
                 </div>
                 <div class="explorar">
-                    <a href="{{ route('bookings.create') }}" class="btn_explorar" style="display: inline-block; text-decoration: none; text-align: center;">Explorar pistas</a>
+                    <a href="#" class="btn_explorar" style="display: inline-block; text-decoration: none; text-align: center;">Explorar pistas</a>
                 </div>
             </div>
             <div class="stats">

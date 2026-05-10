@@ -3,6 +3,9 @@
         <h2 class="font-title text-3xl text-brand-dark leading-tight">
             All Bookings — Admin Panel
         </h2>
+        <div style="position: absolute; right: 20px; top: 16px;">
+            <a href="{{ route('admin.bookings.export') }}" class="bg-brand-primary hover:bg-brand-dark text-white font-bold py-2 px-6 rounded-full shadow-md">Export CSV</a>
+        </div>
     </x-slot>
 
     <div class="py-12">

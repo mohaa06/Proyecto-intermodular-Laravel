@@ -3,78 +3,95 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreResourceRequest;
+use App\Http\Requests\UpdateResourceRequest;
 use App\Models\Resource;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+use Illuminate\Support\Facades\Storage;
 
 class ResourceController extends Controller
 {
-    /**
-     * Display a listing of the resources.
-     */
-    public function index()
+    public function index(Request $request): View
     {
-        $resources = Resource::all();
+        $query = Resource::query();
+
+        if ($request->filled('search')) {
+            $query->where('name', 'like', '%' . $request->search . '%')
+                ->orWhere('location', 'like', '%' . $request->search . '%')
+                ->orWhere('sport_type', 'like', '%' . $request->search . '%');
+        }
+
+        $resources = $query->latest()->paginate(10)->withQueryString();
+
         return view('admin.resources.index', compact('resources'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function create(): View
     {
         return view('admin.resources.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function store(StoreResourceRequest $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'location' => 'required|string|max:255',
-            'capacity' => 'required|integer|min:1',
-            'image_path' => 'nullable|string', // For a simple project, we use string or file upload
-        ]);
+        $data = $request->validated();
+        $data['slug'] = Str::slug($data['name']);
+        $data['is_active'] = $request->boolean('is_active');
 
-        Resource::create($validated);
+        if ($request->hasFile('image')) {
+            $data['image'] = $request->file('image')->store('resources', 'public');
+        }
 
-        return redirect()->route('admin.resources.index')->with('success', 'Resource created correctly.');
+        Resource::create($data);
+
+        return redirect()
+            ->route('admin.resources.index')
+            ->with('success', 'Pista creada correctamente.');
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Resource $resource)
+    public function show(Resource $resource): View
+    {
+        return view('admin.resources.show', compact('resource'));
+    }
+
+    public function edit(Resource $resource): View
     {
         return view('admin.resources.edit', compact('resource'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Resource $resource)
+    public function update(UpdateResourceRequest $request, Resource $resource)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'location' => 'required|string|max:255',
-            'capacity' => 'required|integer|min:1',
-            'is_active' => 'required|boolean',
-        ]);
+        $data = $request->validated();
+        $data['slug'] = Str::slug($data['name']);
+        $data['is_active'] = $request->boolean('is_active');
 
-        $resource->update($validated);
+        if ($request->hasFile('image')) {
+            if ($resource->image && Storage::disk('public')->exists($resource->image)) {
+                Storage::disk('public')->delete($resource->image);
+            }
 
-        return redirect()->route('admin.resources.index')->with('success', 'Resource updated correctly.');
+            $data['image'] = $request->file('image')->store('resources', 'public');
+        }
+
+        $resource->update($data);
+
+        return redirect()
+            ->route('admin.resources.index')
+            ->with('success', 'Pista actualizada correctamente.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(Resource $resource)
     {
-        $resource->delete(); // Soft delete as configured in the model
-        return redirect()->route('admin.resources.index')->with('success', 'Resource deleted.');
+        if ($resource->image && Storage::disk('public')->exists($resource->image)) {
+            Storage::disk('public')->delete($resource->image);
+        }
+
+        $resource->delete();
+
+        return redirect()
+            ->route('admin.resources.index')
+            ->with('success', 'Pista eliminada correctamente.');
     }
 }

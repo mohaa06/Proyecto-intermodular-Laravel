@@ -12,18 +12,8 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Montserrat', ...defaultTheme.fontFamily.sans],
-                title: ['Teko', 'sans-serif'],
+                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
             },
-            colors: {
-                brand: {
-                    dark: '#184D39',
-                    primary: '#339E75',
-                    light: '#E9F2EE',
-                    accent: '#59EEB6',
-                    text: '#287C5C',
-                }
-            }
         },
     },
 

@@ -32,7 +32,7 @@
                 </div>
 
                 {{-- Details grid --}}
-                <div class="p-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="p-8 details-grid">
                     <div>
                         <p class="text-xs font-bold uppercase tracking-wide text-brand-dark mb-1">Start</p>
                         <p class="text-gray-800 text-lg font-semibold">{{ $booking->start_date->format('d/m/Y') }}</p>

@@ -48,4 +48,37 @@ class BookingController extends Controller
         $booking->update(['status' => 'cancelled']);
         return back()->with('success', 'Booking cancelled.');
     }
+
+    /**
+     * Export bookings as CSV
+     */
+    public function export()
+    {
+        $bookings = Booking::with(['user', 'resource'])->get();
+
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="bookings.csv"',
+        ];
+
+        $callback = function() use ($bookings) {
+            $handle = fopen('php://output', 'w');
+            // Add header row
+            fputcsv($handle, ['ID', 'User', 'Resource', 'Start', 'End', 'Status', 'Notes']);
+            foreach ($bookings as $b) {
+                fputcsv($handle, [
+                    $b->id,
+                    $b->user->name ?? '',
+                    $b->resource->name ?? '',
+                    $b->start_date,
+                    $b->end_date,
+                    $b->status,
+                    $b->notes,
+                ]);
+            }
+            fclose($handle);
+        };
+
+        return response()->streamDownload($callback, 'bookings.csv', $headers);
+    }
 }

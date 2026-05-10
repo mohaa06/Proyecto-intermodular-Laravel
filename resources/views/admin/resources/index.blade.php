@@ -1,77 +1,139 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('Manage Resources') }}
-        </h2>
-    </x-slot>
+@extends('layouts.admin')
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
-                
-                @if(session('success'))
-                    <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">
-                        {{ session('success') }}
-                    </div>
-                @endif
+@section('title', 'Pistas | Admin')
 
-                <div class="flex justify-between items-center mb-6 border-b border-brand-light pb-4">
-                    <h3 class="text-2xl font-title text-brand-dark">Installed Pitch & Courts</h3>
-                    <a href="{{ route('admin.resources.create') }}" class="bg-brand-primary hover:bg-brand-dark text-white font-bold py-2 px-6 rounded-full transition shadow-md">
-                        Add New Resource
-                    </a>
-                </div>
-
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-brand-dark text-white">
-                            <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Name</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Location</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Capacity</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Status</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
-                            @forelse($resources as $resource)
-                                <tr>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                                        {{ $resource->name }}
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                        {{ $resource->location }}
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                        {{ $resource->capacity }} players
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                                            {{ $resource->is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">
-                                            {{ $resource->is_active ? 'Active' : 'Inactive' }}
-                                        </span>
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                        <a href="{{ route('admin.resources.edit', $resource) }}" class="text-blue-600 hover:text-blue-900 font-bold">Edit</a>
-                                        
-                                        <form action="{{ route('admin.resources.destroy', $resource) }}" method="POST" class="inline">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="text-red-600 hover:text-red-900 ml-4 font-bold" onclick="return confirm('Are you sure? All bookings for this resource will be inaccessible.')">Delete</button>
-                                        </form>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="5" class="px-6 py-4 text-center text-gray-500 italic">
-                                        No resources found. Create your first pitch!
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+@section('admin-content')
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-3xl font-black text-emerald-950">Gestión de Pistas</h1>
+            <p class="mt-2 text-sm text-emerald-700">Administra las pistas deportivas disponibles para reserva.</p>
+        </div>
+        <div>
+            <a href="{{ route('admin.resources.create') }}" class="btn-primary inline-flex shadow-lg shadow-emerald-200 w-full sm:w-auto">
+                <svg class="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                Nueva Pista
+            </a>
         </div>
     </div>
-</x-app-layout>
+
+    <!-- Filtros -->
+    <div class="rounded-2xl bg-white border border-emerald-100 shadow-sm p-4 sm:p-6">
+        <form method="GET" class="flex flex-col sm:flex-row gap-4">
+            <div class="relative flex-1">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <svg class="h-5 w-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                </div>
+                <input
+                    type="text"
+                    name="search"
+                    value="{{ request('search') }}"
+                    class="block w-full pl-10 pr-3 py-3 border border-emerald-100 rounded-xl leading-5 bg-emerald-50/30 placeholder-emerald-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition duration-150 ease-in-out"
+                    placeholder="Buscar por nombre, ubicación o deporte..."
+                >
+            </div>
+            <div class="flex gap-3">
+                <button type="submit" class="btn-primary py-3 px-6 shadow-sm">Buscar</button>
+                <a href="{{ route('admin.resources.index') }}" class="btn-secondary py-3 px-6">Limpiar</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Tabla -->
+    <div class="rounded-2xl bg-white border border-emerald-100 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-emerald-800">
+                <thead class="bg-emerald-50/50 text-xs uppercase text-emerald-600 border-b border-emerald-100">
+                    <tr>
+                        <th class="px-6 py-4 font-bold tracking-wider">Pista</th>
+                        <th class="px-6 py-4 font-bold tracking-wider">Ubicación & Deporte</th>
+                        <th class="px-6 py-4 font-bold tracking-wider">Detalles</th>
+                        <th class="px-6 py-4 font-bold tracking-wider">Estado</th>
+                        <th class="px-6 py-4 font-bold tracking-wider text-right">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-emerald-50">
+                    @forelse($resources as $resource)
+                        <tr class="hover:bg-emerald-50/30 transition group">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center gap-3">
+                                    <div class="h-10 w-10 flex-shrink-0 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-600 font-bold">
+                                        {{ substr($resource->name, 0, 1) }}
+                                    </div>
+                                    <div>
+                                        <p class="font-bold text-emerald-950 text-base">{{ $resource->name }}</p>
+                                        <p class="text-xs text-emerald-500 font-mono">{{ $resource->slug }}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex flex-col gap-1">
+                                    <span class="inline-flex items-center gap-1 text-emerald-900 font-medium">
+                                        <svg class="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                        {{ $resource->location }}
+                                    </span>
+                                    <span class="text-xs text-emerald-600">{{ $resource->sport_type }}</span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex flex-col gap-1">
+                                    <span class="text-emerald-700 font-medium"><span class="text-emerald-500">Aforo:</span> {{ $resource->capacity }} pax</span>
+                                    <span class="text-xs text-emerald-600">
+                                        {{ \Carbon\Carbon::parse($resource->open_time)->format('H:i') }} - {{ \Carbon\Carbon::parse($resource->close_time)->format('H:i') }}
+                                    </span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                @if($resource->is_active)
+                                    <span class="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 border border-emerald-200">
+                                        Activa
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-800 border border-slate-200">
+                                        Inactiva
+                                    </span>
+                                @endif
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                <div class="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <a href="{{ route('admin.resources.show', $resource) }}" class="p-2 text-emerald-600 hover:text-emerald-900 hover:bg-emerald-50 rounded-lg transition" title="Ver detalle">
+                                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                    </a>
+                                    <a href="{{ route('admin.resources.edit', $resource) }}" class="p-2 text-blue-600 hover:text-blue-900 hover:bg-blue-50 rounded-lg transition" title="Editar">
+                                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                    </a>
+                                    <form method="POST" action="{{ route('admin.resources.destroy', $resource) }}" onsubmit="return confirm('¿Seguro que quieres eliminar esta pista?')" class="inline-block">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="p-2 text-red-600 hover:text-red-900 hover:bg-red-50 rounded-lg transition" title="Eliminar">
+                                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="px-6 py-12 text-center">
+                                <div class="flex flex-col items-center justify-center">
+                                    <div class="h-16 w-16 rounded-full bg-emerald-50 flex items-center justify-center mb-4">
+                                        <svg class="w-8 h-8 text-emerald-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                                    </div>
+                                    <p class="text-emerald-800 font-medium text-lg">No se encontraron pistas</p>
+                                    <p class="text-emerald-500 text-sm mt-1">Crea una nueva pista para empezar a gestionar reservas.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        
+        @if($resources->hasPages())
+            <div class="border-t border-emerald-50 px-6 py-4 bg-emerald-50/10">
+                {{ $resources->links() }}
+            </div>
+        @endif
+    </div>
+</div>
+@endsection
